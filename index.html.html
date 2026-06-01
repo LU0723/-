@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>00675L NAV 估算工具</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+      background: #f5f7fa;
+      color: #222;
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(720px, calc(100% - 32px));
+      margin: 32px auto;
+      background: #fff;
+      border: 1px solid #dfe5ec;
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .label-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .field-link {
+      color: #1769aa;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .field-link:hover {
+      text-decoration: underline;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #b8c2cc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: #1769aa;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #125384;
+    }
+
+    .results {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid #dfe5ec;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf1f5;
+    }
+
+    .result-row span:first-child {
+      color: #4b5966;
+    }
+
+    .result-row strong {
+      text-align: right;
+    }
+
+    .status {
+      font-size: 20px;
+      color: #1769aa;
+    }
+
+    .error {
+      margin-top: 14px;
+      color: #b00020;
+      font-weight: 700;
+      display: none;
+    }
+
+    footer {
+      margin-top: 22px;
+      color: #66717c;
+      font-size: 14px;
+    }
+
+    @media (max-width: 520px) {
+      main {
+        width: calc(100% - 20px);
+        margin: 10px auto;
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      .result-row {
+        display: grid;
+        gap: 2px;
+      }
+
+      .result-row strong {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>00675L NAV 估算工具</h1>
+
+    <form id="calculator">
+      <div class="form-grid">
+        <label>
+          <span class="label-title">
+            <span>昨日基金 NAV</span>
+            <a class="field-link" href="https://websys.fsit.com.tw/FubonETF/Fund/Profile.aspx?stkId=00675L" target="_blank" rel="noopener noreferrer">查 NAV</a>
+          </span>
+          <input id="previousNav" type="number" inputmode="decimal" step="0.01" min="0" required>
+        </label>
+
+        <label>
+          <span class="label-title">
+            <span>昨日追蹤標的結算價</span>
+            <a class="field-link" href="https://www.taifex.com.tw/cht/3/futDailyMarketReport" target="_blank" rel="noopener noreferrer">查結算價</a>
+          </span>
+          <input id="previousFutures" type="number" inputmode="decimal" step="0.01" min="0" required>
+        </label>
+
+        <label>
+          目前追蹤標的價格
+          <input id="currentFutures" type="number" inputmode="decimal" step="0.01" min="0" required>
+        </label>
+
+        <label>
+          <span class="label-title">
+            <span>期貨曝險權重</span>
+            <a class="field-link" href="https://websys.fsit.com.tw/FubonETF/Fund/Assets.aspx?stkId=00675L" target="_blank" rel="noopener noreferrer">查權重</a>
+          </span>
+          <input id="exposureWeight" type="number" inputmode="decimal" step="0.000001" value="2" required>
+        </label>
+
+        <label>
+          目前 00675L 市價
+          <input id="marketPrice" type="number" inputmode="decimal" step="0.01" min="0" required>
+        </label>
+      </div>
+
+      <button type="submit">計算</button>
+      <div id="error" class="error">請確認所有欄位都已輸入，且價格與 NAV 需大於 0。</div>
+    </form>
+
+    <section class="results" aria-live="polite">
+      <div class="result-row">
+        <span>追蹤標的今日漲跌幅</span>
+        <strong id="futuresChange">-</strong>
+      </div>
+      <div class="result-row">
+        <span>估算目前合理 NAV</span>
+        <strong id="estimatedNav">-</strong>
+      </div>
+      <div class="result-row">
+        <span>目前市價偏離率</span>
+        <strong id="premiumDiscount">-</strong>
+      </div>
+      <div class="result-row">
+        <span>判斷結果</span>
+        <strong id="status" class="status">-</strong>
+      </div>
+    </section>
+
+    <footer>
+      此工具為近似估算，未考慮轉倉週、現金部位、費用、期貨基差變化與官方 iNAV 誤差。
+    </footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("calculator");
+    const error = document.getElementById("error");
+    const futuresChangeEl = document.getElementById("futuresChange");
+    const estimatedNavEl = document.getElementById("estimatedNav");
+    const premiumDiscountEl = document.getElementById("premiumDiscount");
+    const statusEl = document.getElementById("status");
+
+    function getNumber(id) {
+      return Number(document.getElementById(id).value);
+    }
+
+    function formatPercent(value) {
+      return `${(value * 100).toFixed(3)}%`;
+    }
+
+    function getStatus(deviation) {
+      if (deviation <= -0.008) return "明顯低估";
+      if (deviation <= -0.005) return "低估";
+      if (deviation < 0.005) return "大致合理";
+      if (deviation < 0.008) return "高估";
+      return "明顯高估";
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const previousNav = getNumber("previousNav");
+      const previousFutures = getNumber("previousFutures");
+      const currentFutures = getNumber("currentFutures");
+      const exposureWeight = getNumber("exposureWeight");
+      const marketPrice = getNumber("marketPrice");
+
+      const invalidInput = !Number.isFinite(previousNav) || previousNav <= 0 ||
+        !Number.isFinite(previousFutures) || previousFutures <= 0 ||
+        !Number.isFinite(currentFutures) || currentFutures <= 0 ||
+        !Number.isFinite(exposureWeight) ||
+        !Number.isFinite(marketPrice) || marketPrice <= 0;
+
+      if (invalidInput) {
+        error.style.display = "block";
+        futuresChangeEl.textContent = "-";
+        estimatedNavEl.textContent = "-";
+        premiumDiscountEl.textContent = "-";
+        statusEl.textContent = "-";
+        return;
+      }
+
+      error.style.display = "none";
+
+      const futuresChange = currentFutures / previousFutures - 1;
+      const estimatedNav = previousNav * (1 + exposureWeight * futuresChange);
+      const premiumDiscount = marketPrice / estimatedNav - 1;
+
+      futuresChangeEl.textContent = formatPercent(futuresChange);
+      estimatedNavEl.textContent = estimatedNav.toFixed(2);
+      premiumDiscountEl.textContent = formatPercent(premiumDiscount);
+      statusEl.textContent = getStatus(premiumDiscount);
+    });
+  </script>
+</body>
+</html>
